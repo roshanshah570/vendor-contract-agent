@@ -38,6 +38,11 @@ the LLM or gets stored:
   amount the attacker claims — and surfaces an explicit security warning
   to the reviewer.
 
+## Project Context
+This agent was built during the **Google x Kaggle AI Agents Intensive Vibecoding Course**, 
+as a hands-on exercise applying agentic workflow patterns (tool use, human-in-the-loop approval, 
+guardrails against prompt injection) to a real-world business problem.
+
 
 
 ## Project Structure
