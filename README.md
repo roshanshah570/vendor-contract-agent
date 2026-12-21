@@ -8,6 +8,12 @@ Companies overpay for software because nobody has time to check every renewal fo
 
 **Example:** a $10,000/year plan with 50 seats and 5 in use is flagged as $9,000 in possible savings, with the last day to cancel and a draft email ready to edit.
 
+![A renewal email in Gmail with the label Contract: Draft ready](docs/images/gmail-label.png)
+
+![The Google Sheet log showing BrightDesk at $10,000 a year, 5 of 50 seats used, and $9,000 in possible savings](docs/images/sheet-log.png)
+
+*A live run on a made-up test email.*
+
 ## Choose a version
 
 | | Gmail version | Developer version |

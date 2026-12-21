@@ -151,6 +151,9 @@ test('approving writes one draft reply and updates the label', () => {
   assert.equal(world.drafts.length, 1);
   assert.deepEqual([...thread.labels], [DRAFTED]);
   assert.equal(world.rows()[0][0], 'Draft ready');
+  const facts = world.requests.at(-1).contents[0].parts[0].text;
+  assert.match(facts, /\$10,000/);
+  assert.doesNotMatch(facts, /savings|9000|2026-12-31/); // Keep our position private.
 });
 
 test('approving an email the search missed still works', () => {
