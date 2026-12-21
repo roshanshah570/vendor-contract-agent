@@ -1,7 +1,5 @@
 # Vendor Contract Review Agent
 
-[![Tests](https://github.com/roshanshah570/vendor-contract-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/roshanshah570/vendor-contract-agent/actions/workflows/tests.yml)
-
 An AI agent that finds vendor contracts and renewal notices in your inbox, flags money you could save, and drafts the renegotiation email once you approve. **It never sends anything on its own.**
 
 Companies overpay for software because nobody has time to check every renewal for unused seats and auto-renewal deadlines. This agent does the reading and leaves the decision to a person.
