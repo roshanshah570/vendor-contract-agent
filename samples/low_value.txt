@@ -1,0 +1,9 @@
+From: billing@tinynotes.example
+Subject: TinyNotes Starter renewal
+
+Hi there,
+
+Your TinyNotes Starter plan (2 seats, both active) renews on February 15, 2027
+for $120 per year. You can cancel any time with 30 days' notice.
+
+TinyNotes Billing

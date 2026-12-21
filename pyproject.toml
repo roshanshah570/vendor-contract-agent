@@ -1,10 +1,10 @@
 [project]
 name = "vendor-contract-agent"
 version = "0.1.0"
-description = ""
-authors = [
-    {name = "Your Name", email = "your@email.com"},
-]
+description = "Reviews vendor contracts, flags savings, and drafts renegotiation emails after human approval"
+authors = [{name = "Roshan Shah"}]
+readme = "README.md"
+license = "Apache-2.0"
 
 dependencies = [
     "google-adk[gcp]>=2.0.0,<3.0.0",
@@ -50,10 +50,10 @@ select = [
     "UP", # pyupgrade
     "RUF", # ruff specific rules
 ]
-ignore = ["E501", "C901", "B006"] # ignore line too long, too complex
+ignore = ["E501", "C901", "B006", "RUF001"] # ignore line too long, too complex
 
 [tool.ruff.lint.isort]
-known-first-party = ["app", "frontend"]
+known-first-party = ["app", "scripts"]
 
 [tool.ty]
 # ty is Astral's Rust-based type checker (same team as ruff/uv)
@@ -89,8 +89,9 @@ build-backend = "hatchling.build"
 [tool.pytest.ini_options]
 pythonpath = "."
 asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["ignore::DeprecationWarning", "ignore:.*EXPERIMENTAL.*:UserWarning"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["app","frontend"]
+packages = ["app"]
 
 

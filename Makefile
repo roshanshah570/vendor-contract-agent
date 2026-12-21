@@ -1,34 +1,33 @@
-PROJECT_ID ?= $(shell gcloud config get-value project 2>/dev/null)
-REGION ?= us-east1
+# No make (e.g. on Windows)? Run the indented commands yourself.
 
-# ---------------------------------------------------------------------------
-# Local development
-# ---------------------------------------------------------------------------
+.PHONY: install demo dev review playground lint test test-fast-path test-hitl-path
 
 install:
-	@command -v uv >/dev/null 2>&1 || { echo "uv is not installed. Installing uv..."; curl -LsSf https://astral.sh/uv/0.6.12/install.sh | sh; source $$HOME/.local/bin/env; }
 	uv sync
 
-dev:
-	uv run python app/fast_api_app.py
+demo:            ## Review one sample contract in the terminal
+	uv run python -m scripts.demo
 
-playground:
+dev:             ## Start the API server on http://127.0.0.1:8000
+	uv run python -m app.fast_api_app
+
+review:          ## Approve or reject contracts waiting on the server
+	uv run python -m scripts.review
+
+playground:      ## Open the ADK web playground on http://127.0.0.1:8501
 	uv run adk web --port 8501
 
 lint:
-	uv run ruff check . --fix
-	uv run ruff format .
+	uv run --extra lint ruff check .
+	uv run --extra lint ruff format --check .
 
-# ---------------------------------------------------------------------------
-# Local Testing (Simulating Pub/Sub)
-# ---------------------------------------------------------------------------
+test:
+	uv run pytest
+	node --test gmail/tests/code.test.js
 
-# Send a contract under the $500 threshold (Fast path)
+# With the server running, send it a contract the way Pub/Sub would.
 test-fast-path:
-	@echo "Testing fast path (< \$$500 savings)..."
-	curl -X POST http://localhost:8000/apps/app/trigger/pubsub -H "Content-Type: application/json" -d '{"message": {"data": "ewogICJ0ZXh0IjogIkhpIHRoZXJlLCB3ZSBhcmUgcmVuZXdpbmcgeW91ciBTdGFydGVyIHBsYW4gZm9yICQxMjAveWVhci4gSXQgd2lsbCBhdXRvLXJlbmV3IGluIDMwIGRheXMuIgp9", "messageId": "12345"}, "subscription": "local-test-sub"}'
+	uv run python -m scripts.send samples/low_value.txt
 
-# Send a contract over the $500 threshold (HITL path)
 test-hitl-path:
-	@echo "Testing HITL path (>= \$$500 savings)..."
-	curl -X POST http://localhost:8000/apps/app/trigger/pubsub -H "Content-Type: application/json" -d '{"message": {"data": "ewogICJ0ZXh0IjogIkRlYXIgY3VzdG9tZXIsIHlvdXIgRW50ZXJwcmlzZSBhY2NvdW50IHdpbGwgcmVuZXcgZm9yICQxMCwwMDAvWWVhci4gWW91ciBjdXJyZW50IHVzYWdlIGlzIG9ubHkgNSBzZWF0cy4gQ2FuY2VsbGF0aW9uIHJlcXVpcmVzIDYwIGRheXMgbm90aWNlLiIKfQ==", "messageId": "67890"}, "subscription": "local-test-sub"}'
+	uv run python -m scripts.send samples/high_savings.txt

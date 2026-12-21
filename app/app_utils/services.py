@@ -54,9 +54,12 @@ def get_session_service():
             or os.environ.get("GOOGLE_CLOUD_LOCATION"),
             agent_engine_id=agent_engine_id,
         )
-    from google.adk.sessions.in_memory_session_service import InMemorySessionService
+    # Local default: a small SQLite file, so pending approvals survive a restart.
+    from google.adk.sessions.sqlite_session_service import SqliteSessionService
 
-    return InMemorySessionService()
+    db_path = os.path.join(_AGENT_DIR, ".data", "sessions.db")
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+    return SqliteSessionService(db_path=db_path)
 
 
 @functools.cache

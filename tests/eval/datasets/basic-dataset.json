@@ -1,17 +1,17 @@
 {
   "eval_cases": [
     {
-      "eval_case_id": "greeting",
+      "eval_case_id": "unused_seats",
       "prompt": {
         "role": "user",
-        "parts": [{"text": "Hello, what can you help me with?"}]
+        "parts": [{"text": "Your BrightDesk Enterprise plan (50 seats) renews automatically on March 1, 2027 at $10,000 per year. Our records show 5 active seats. Please give 60 days' notice to cancel."}]
       }
     },
     {
-      "eval_case_id": "weather_query",
+      "eval_case_id": "low_value",
       "prompt": {
         "role": "user",
-        "parts": [{"text": "What's the weather like in San Francisco?"}]
+        "parts": [{"text": "Your TinyNotes Starter plan (2 seats, both active) renews on February 15, 2027 for $120 per year. Cancel any time with 30 days' notice."}]
       }
     }
   ]
