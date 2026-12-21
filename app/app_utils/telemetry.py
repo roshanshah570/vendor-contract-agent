@@ -14,15 +14,15 @@
 
 import logging
 import os
+from typing import Any
 
-import google.auth
 from google.adk.cli.api_server import _setup_instrumentation_lib_if_installed
 from google.adk.telemetry.google_cloud import get_gcp_exporters, get_gcp_resource
 from google.adk.telemetry.setup import maybe_set_otel_providers
 
 
-def setup_telemetry() -> str | None:
-    """Configure GenAI prompt/response logging via OpenTelemetry."""
+def setup_telemetry(credentials: Any, project_id: str) -> str | None:
+    """Export traces and logs to Google Cloud. Call only when it is configured."""
     # Keep full prompts/responses out of trace span attributes (use GenAI logging instead).
     os.environ.setdefault("ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS", "false")
 
@@ -56,7 +56,6 @@ def setup_telemetry() -> str | None:
         )
 
     # Set up OpenTelemetry exporters for Cloud Trace and Cloud Logging
-    credentials, project_id = google.auth.default()
     otel_hooks = get_gcp_exporters(
         enable_cloud_tracing=True,
         enable_cloud_metrics=False,

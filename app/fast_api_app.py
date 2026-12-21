@@ -14,27 +14,25 @@
 
 import contextlib
 import json
+import logging
 import os
 from collections.abc import AsyncIterator
 
-import google.auth
 from a2a.server.tasks import InMemoryTaskStore
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from google.adk.cli.fast_api import get_fast_api_app
 from google.adk.runners import Runner
-from google.cloud import logging as google_cloud_logging
 
 from app.app_utils import services
 from app.app_utils.a2a import attach_a2a_routes
-from app.app_utils.telemetry import setup_telemetry
+from app.app_utils.google_cloud import setup_google_cloud
 from app.app_utils.typing import Feedback
 
 load_dotenv()
-setup_telemetry()
-_, project_id = google.auth.default()
-logging_client = google_cloud_logging.Client()
-logger = logging_client.logger(__name__)
+logging.basicConfig(level=logging.INFO)
+cloud_logger = setup_google_cloud()  # None when running locally
+logger = logging.getLogger(__name__)
 allow_origins = (
     os.getenv("ALLOW_ORIGINS", "").split(",") if os.getenv("ALLOW_ORIGINS") else None
 )
@@ -64,6 +62,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     yield
 
+
 # The ADK needs the project root as agents_dir so it discovers
 # app/ as an agent package (contains agent.py + __init__.py).
 app: FastAPI = get_fast_api_app(
@@ -76,6 +75,7 @@ app: FastAPI = get_fast_api_app(
     otel_to_cloud=False,
     lifespan=lifespan,
 )
+
 
 @app.middleware("http")
 async def normalize_pubsub_subscription(request: Request, call_next):
@@ -99,6 +99,7 @@ async def normalize_pubsub_subscription(request: Request, call_next):
             pass
     return await call_next(request)
 
+
 app.title = "vendor-contract-agent"
 app.description = "API for interacting with the Agent vendor-contract-agent"
 
@@ -113,7 +114,10 @@ def collect_feedback(feedback: Feedback) -> dict[str, str]:
     Returns:
         Success message
     """
-    logger.log_struct(feedback.model_dump(), severity="INFO")
+    if cloud_logger:
+        cloud_logger.log_struct(feedback.model_dump(), severity="INFO")
+    else:
+        logger.info("Feedback: %s", feedback.model_dump())
     return {"status": "success"}
 
 
@@ -121,4 +125,5 @@ def collect_feedback(feedback: Feedback) -> dict[str, str]:
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    # Local only: these routes have no login, so don't expose them to the network.
+    uvicorn.run(app, host="127.0.0.1", port=8000)

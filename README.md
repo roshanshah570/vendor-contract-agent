@@ -1,122 +1,136 @@
-# Vendor Contract Review Agent 
+# Vendor Contract Review Agent
 
-An ambient AI agent that monitors incoming vendor contracts and renewal notices, automatically flags cost-saving opportunities, and routes
-high-value or high-risk decisions to a human for approval before taking any action.
+[![Tests](https://github.com/roshanshah570/vendor-contract-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/roshanshah570/vendor-contract-agent/actions/workflows/tests.yml)
 
-## What It Does
+An AI agent that finds vendor contracts and renewal notices in your inbox, flags money you could save, and drafts the renegotiation email once you approve. **It never sends anything on its own.**
 
-Companies routinely overpay for SaaS and vendor subscriptions because nobody has time to manually audit every contract for usage mismatches,
-auto-renewal traps, or unfavorable terms. This agent solves that by:
+Companies overpay for software because nobody has time to check every renewal for unused seats and auto-renewal deadlines. This agent does the reading and leaves the decision to a person.
 
-1. **Watching for incoming contracts/renewal notices** (simulated locally via a Pub/Sub-style webhook trigger, designed to integrate with a   real event source such as Gmail or Google Drive in production)
-2. **Extracting structured terms** from unstructured text using an LLM, 
-   vendor name, price, renewal date, notice period, and usage tier
-3. **Calculating a flagged savings opportunity** by comparing contracted
-   spend against actual usage
-4. **Routing automatically**:
-   - Low-value findings (< $500/year) are auto-logged with no human
-     review required
-   - High-value findings (≥ $500/year) pause the workflow and require
-     explicit human approval before any further action is taken
-5. **Drafting a renegotiation/cancellation email** once a human approves.
-   This is the agent's actual deliverable. Rather than just notifying someone that "this contract looks wasteful," the agent writes a complete, ready-to-send email citing the specific usage mismatch, dollar amount, and contractual notice period, so the reviewer's job becomes "read, tweak if needed, and send" instead of writing it from scratch.
+**Example:** a $10,000/year plan with 50 seats and 5 in use is flagged as $9,000 in possible savings, with the last day to cancel and a draft email ready to edit.
 
+![A renewal email in Gmail with the label Contract: Draft ready](docs/images/gmail-label.png)
 
-## Security Features
+![The Google Sheet log showing BrightDesk at $10,000 a year, 5 of 50 seats used, and $9,000 in possible savings](docs/images/sheet-log.png)
 
-Because this agent processes untrusted external text (contract documents
-and emails), it includes two layers of defense before any content reaches
-the LLM or gets stored:
+*A live run on a made-up test email.*
 
-- **PII Redaction**: Personally identifiable information (e.g., SSNs) is
-  detected and redacted before being passed to the LLM or persisted in
-  session state.
-- **Prompt-Injection Defense**: Incoming text is screened for attempts to
-  manipulate agent behavior (e.g., "ignore previous instructions,"
-  "auto-approve this"). Any detected injection attempt forces the
-  submission into the human-review path — regardless of the dollar
-  amount the attacker claims — and surfaces an explicit security warning
-  to the reviewer.
+## Choose a version
 
-## Project Context
-This agent was built during the **Google x Kaggle AI Agents Intensive Vibecoding Course**, 
-as a hands-on exercise applying agentic workflow patterns (tool use, human-in-the-loop approval, 
-guardrails against prompt injection) to a real-world business problem.
+| | Gmail version | Developer version |
+|---|---|---|
+| **Best for** | Anyone with a Gmail account | Trying or extending the agent code |
+| **Setup** | Copy and paste, no terminal | Python and a terminal |
+| **Input** | Your inbox, including PDFs | Text files, pasted text or Pub/Sub messages |
+| **You approve by** | Adding a Gmail label | Answering a prompt |
+| **You get** | Gmail labels, a Google Sheet and a draft reply | A draft email in the terminal |
+| **Built with** | Google Apps Script, Gemini | Python, Google ADK, FastAPI, Gemini |
 
+## Use it in Gmail
 
+Follow the **[step-by-step setup guide](docs/GMAIL_SETUP.md)**. After that:
 
-## Project Structure
+1. About once an hour, the agent labels new contracts `Contract: Needs review` or `Contract: Low priority` and logs them in your Sheet.
+2. To go ahead with one, add the label `Contract: Approved`.
+3. At the next check, a reply appears in your Drafts. Read it, edit it, and send it yourself.
 
-```
-vendor-contract-agent/
-├── app/         # Core agent code
-│   ├── agent.py               # Main agent logic
-│   ├── fast_api_app.py        # FastAPI Backend server
-│   └── app_utils/             # App utilities and helpers
-├── tests/                     # Unit, integration, and load tests
-├── GEMINI.md                  # AI-assisted development guide
-└── pyproject.toml             # Project dependencies
-```
+> **Privacy:** matching emails and their PDFs are sent to Google's Gemini. Google's terms say not to submit confidential information through the free tier, so use a key with billing enabled for real contracts. [More in the guide](docs/GMAIL_SETUP.md#privacy).
 
+## Run the developer version
 
-## Prerequisites
-
-- **uv**: Python package manager — [Install](https://docs.astral.sh/uv/getting-started/installation/)
-- **agents-cli**: `uv tool install google-agents-cli`
-- **A Google AI Studio API key** — [Get one here](https://aistudio.google.com/apikey) (free, no Google Cloud project or billing required for local development)
-- *(Optional)* Google Cloud SDK — only needed if you plan to deploy to Agent Runtime
-
-## Setup
-
-1. Install dependencies:
-```bash
-   agents-cli install
-```
-
-2. Create a `.env` file in the project root with your AI Studio key:
-  - GOOGLE_GENAI_USE_VERTEXAI=False
-  - GOOGLE_API_KEY=your-api-key-here
-
-3. Start the local server:
-```bash
-   agents-cli playground
-```
-   (or `make dev` to run the FastAPI server directly on port 8000)
-
-## Testing the Agent
-
-Simulate an incoming contract trigger (base64-encoded contract/email text):
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and a [Gemini API key](https://aistudio.google.com/apikey). No Google Cloud project is required.
 
 ```bash
-curl -X POST http://localhost:8000/apps/app/trigger/pubsub \
-  -H "Content-Type: application/json" \
-  -d '{"message": {"data": "<base64-encoded-text>", "messageId": "test-001"}, "subscription": "local-test-sub"}'
+git clone https://github.com/roshanshah570/vendor-contract-agent.git
+cd vendor-contract-agent
+uv sync
+cp .env.example .env      # then paste your key into .env
+uv run python -m scripts.demo
 ```
 
-Check the resulting session state:
+The demo reviews a sample contract, asks whether to go ahead, and prints the draft. Try the others too:
 
 ```bash
-curl -s "http://localhost:8000/apps/app/users/local-test-sub/sessions" | python3 -m json.tool
+uv run python -m scripts.demo samples/low_value.txt
+uv run python -m scripts.demo samples/prompt_injection.txt
 ```
 
-For a high-value contract flagged as `pending-approval`, submit a decision to resume the workflow:
+<details>
+<summary><b>Run it as a server</b></summary>
 
 ```bash
-curl -X POST http://localhost:8000/run \
-  -H "Content-Type: application/json" \
-  -d '{"appName": "app", "userId": "local-test-sub", "sessionId": "<session-id>", "newMessage": {"role": "user", "parts": [{"functionResponse": {"id": "approve_renegotiation", "name": "adk_request_input", "response": {"decision": "approve"}}}]}}'
+uv run python -m app.fast_api_app                       # terminal 1
+uv run python -m scripts.send samples/high_savings.txt  # terminal 2: send a contract
+uv run python -m scripts.review                         # terminal 2: approve or reject
 ```
 
-## Commands
+The server accepts Pub/Sub-style messages at `POST /apps/app/trigger/pubsub`. It has no login, so it listens only on your own computer. Add authentication before you deploy it.
 
-| Command | Description |
-|---|---|
-| `agents-cli install` | Install dependencies using uv |
-| `agents-cli playground` | Launch local development environment |
-| `agents-cli lint` | Run code quality checks |
-| `agents-cli eval` | Evaluate agent behavior |
-| `uv run pytest tests/unit tests/integration` | Run unit and integration tests |
+For a visual view of each step, run `uv run adk web --port 8501`, open http://127.0.0.1:8501, choose `app`, and paste in an email.
+</details>
 
-## Status
+## How it works
 
-Fully tested locally end-to-end, including the fast-path/HITL routing, the pause-and-resume approval mechanism, and both security defenses. Not currently connected to a live Gmail/Drive source or deployed to production, local triggers are simulated via direct API calls, standing in for what a real Pub/Sub subscription would deliver automatically.
+This is the developer version. The Gmail version follows the same path with fewer model calls.
+
+```mermaid
+flowchart LR
+    A[Contract email] --> B[Mask SSNs and<br/>card numbers]
+    B --> C[Check for<br/>prompt injection]
+    C --> D[Gemini extracts<br/>contract terms]
+    D --> E{Worth a<br/>person's time?}
+    E -- No --> F[Log it]
+    E -- Yes --> G[Pause for<br/>approval]
+    G -- Rejected --> H[Stop]
+    G -- Approved --> I[Gemini drafts<br/>the email]
+```
+
+A contract goes to a person when any of these is true:
+
+- Possible savings are $500 a year or more.
+- The contract costs $500 a year or more and actual usage is unknown.
+- The text looks like it's trying to manipulate the AI.
+- In the Gmail version, the price or an attachment couldn't be read.
+
+## Design decisions
+
+- **Code decides, not the model.** Gemini reads the contract, but ordinary code applies the $500 rule. In the Gmail version, code also calculates the savings.
+- **Unknown isn't zero.** Most renewal notices don't say how many seats you use. Treating that as "no savings" would hide the biggest contracts, so those go to a person.
+- **Emails are untrusted input.** A pattern check and a Gemini check both look for prompt injection. Either one forces human review, and nothing in an email can approve itself.
+- **Masking happens before the model.** SSNs and card numbers in email text are removed by local code before anything is stored or sent.
+- **Approvals survive restarts.** Paused workflows are saved to SQLite, so a pending decision isn't lost.
+
+## Tests
+
+```bash
+uv run pytest                           # agent and server
+node --test gmail/tests/code.test.js    # Gmail script (Node 20 or later)
+```
+
+The tests run the real workflow code with stand-ins for Gemini, Gmail and Sheets, so they need no key or account. They cover routing, approval and rejection, restarts, masking, prompt injection, quota errors and duplicate emails. They don't measure how accurately Gemini reads a contract.
+
+## Limitations
+
+- Prompt-injection checks reduce the risk but can't catch everything. Human approval is the real safeguard.
+- Text inside PDFs can't be masked before it's sent to Gemini.
+- Word and Excel attachments aren't read. The Gmail version flags them for review.
+- Savings come mainly from unused seats. It doesn't compare market prices.
+- The developer version doesn't connect to Gmail.
+
+## Project structure
+
+```
+gmail/Code.gs         Gmail version, in one file
+docs/GMAIL_SETUP.md   Setup guide for the Gmail version
+app/agent.py          Agent workflow
+app/security.py       Masking and injection patterns
+app/fast_api_app.py   API server
+scripts/              Demo, send and review commands
+samples/              Made-up contracts to try
+tests/                Python tests
+```
+
+## Background
+
+I started this project during the Google x Kaggle AI Agents Intensive course to apply tool use, human approval and prompt-injection defenses to a real business problem.
+
+Licensed under [Apache 2.0](LICENSE).
